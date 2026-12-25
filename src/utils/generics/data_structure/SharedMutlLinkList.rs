@@ -5,4 +5,13 @@ pub struct SingleLNode<T> {
 }
 
 
+pub struct SingleLList<T>{
+    head: *mut SingleLNode<T>,
+    tail: *mut SingleLNode<T>,
+    len: i32
+}
+
+
+
+
 
