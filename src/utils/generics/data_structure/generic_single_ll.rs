@@ -114,3 +114,67 @@ impl<T: TreeNode + ?Sized> LinkedList<T> {
         Some(current)
     }
 }
+
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mutates_and_deletes_a_trait_object() {
+        let mut list: LinkedList<dyn TreeNode> = LinkedList::new();
+        let branch = list.push_rear(Box::new(Branch {
+            name: "root",
+            value: 20,
+        }));
+        list.push_front(Box::new(Leaf(10)));
+        list.push_rear(Box::new(Leaf(30)));
+
+        branch.borrow_mut().data.set_value(42);
+
+        let removed = list.delete_at(1).unwrap();
+        assert!(Rc::ptr_eq(&branch, &removed));
+        assert_eq!(removed.borrow().data.describe(), "branch root = 42");
+        assert!(removed.borrow().next.is_none());
+
+        let head = list.front().unwrap();
+        let tail = list.back().unwrap();
+        assert_eq!(head.borrow().data.describe(), "leaf 10");
+        assert_eq!(tail.borrow().data.describe(), "leaf 30");
+        assert!(Rc::ptr_eq(head.borrow().next.as_ref().unwrap(), &tail));
+    }
+
+    #[test]
+    fn updates_head_and_tail_after_deletion() {
+        let mut list: LinkedList<Leaf> = LinkedList::new();
+        list.push_front(Box::new(Leaf(10)));
+        let middle = list.push_rear(Box::new(Leaf(20)));
+        list.push_rear(Box::new(Leaf(30)));
+
+        assert_eq!(list.delete_at(2).unwrap().borrow().data.0, 30);
+        assert!(Rc::ptr_eq(&middle, &list.back().unwrap()));
+
+        assert_eq!(list.delete_at(0).unwrap().borrow().data.0, 10);
+        assert!(Rc::ptr_eq(&middle, &list.front().unwrap()));
+
+        assert!(Rc::ptr_eq(&middle, &list.delete_at(0).unwrap()));
+        assert!(list.front().is_none());
+        assert!(list.back().is_none());
+
+        let only = list.push_rear(Box::new(Leaf(40)));
+        assert!(Rc::ptr_eq(&only, &list.front().unwrap()));
+        assert!(Rc::ptr_eq(&only, &list.back().unwrap()));
+    }
+
+    #[test]
+    fn returns_none_for_out_of_bounds_indexes() {
+        let mut list: LinkedList<Leaf> = LinkedList::new();
+        assert!(list.delete_at(0).is_none());
+
+        let only = list.push_rear(Box::new(Leaf(10)));
+        assert!(list.delete_at(1).is_none());
+        assert!(Rc::ptr_eq(&only, &list.front().unwrap()));
+        assert!(Rc::ptr_eq(&only, &list.back().unwrap()));
+    }
+}
